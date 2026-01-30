@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surprise ✈️</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --text: #e8ecf1;
+      --muted: #9aa4b2;
+      --accent: #ffd24d;
+      --danger: #ff5c5c;
+      --success: #3ddc97;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 50% -10%, #1a2750 0%, var(--bg) 50%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .board {
+      width: min(1100px, 96vw);
+      background: linear-gradient(180deg, #0f1730, var(--panel));
+      border-radius: 22px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.45);
+      padding: 28px 30px 34px;
+      position: relative;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: clamp(26px, 4vw, 34px);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin: 0;
+      color: var(--accent);
+    }
+    .date {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    thead th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 14px 10px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      font-size: 18px;
+    }
+    tbody td {
+      padding: 18px 10px;
+      border-bottom: 1px dashed rgba(255,255,255,.06);
+      font-size: 22px;
+    }
+    .status {
+      font-weight: 700;
+      letter-spacing: .06em;
+    }
+    .ontime { color: var(--success); }
+    .cancel { color: var(--danger); animation: blink 1s steps(2, start) infinite; }
+    .replace { color: var(--accent); }
+    @keyframes blink { to { visibility: hidden; } }
+
+    .flip {
+      display: inline-block;
+      perspective: 600px;
+    }
+    .flip span {
+      display: inline-block;
+      transform-origin: 50% 100%;
+      animation: flipIn .6s ease both;
+    }
+    @keyframes flipIn {
+      from { transform: rotateX(90deg); opacity: 0; }
+      to { transform: rotateX(0); opacity: 1; }
+    }
+
+    .hearts {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      display: none;
+    }
+    .heart {
+      position: absolute;
+      font-size: 20px;
+      animation: floatUp 6s linear infinite;
+      opacity: .85;
+    }
+    @keyframes floatUp {
+      from { transform: translateY(120%); opacity: 0; }
+      10% { opacity: .9; }
+      to { transform: translateY(-140%); opacity: 0; }
+    }
+
+    .final {
+      text-align: center;
+      margin-top: 26px;
+      font-size: clamp(26px, 4vw, 36px);
+      display: none;
+      word-spacing: 18px;
+    }
+    .final strong { color: #ff7aa2; }
+
+    .hint {
+      position: absolute;
+      right: 14px;
+      bottom: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <div class="header">
+      <h1>Tableau des départs</h1>
+      <div class="date" id="date"></div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Heure</th>
+          <th>Vol</th>
+          <th>Destination</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr id="row">
+          <td>06:00</td>
+          <td>OS 2026</td>
+          <td id="dest">Vienne</td>
+          <td class="status ontime" id="status">À l’heure</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="final" id="final">
+      <div class="flip" id="finalText"></div>
+    </div>
+
+    <div class="hearts" id="hearts"></div>
+    <div class="hint">✈️</div>
+  </div>
+
+  <audio id="musicTyrol" src="tyrol.mp3" loop></audio>
+  <audio id="musicCapeVert" src="capvert.mp3" loop></audio>
+
+  <script>
+    // Date affichée
+    const d = new Date();
+    const dateEl = document.getElementById('date');
+    dateEl.textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const statusEl = document.getElementById('status');
+    const musicTyrol = document.getElementById('musicTyrol');
+    const musicCapeVert = document.getElementById('musicCapeVert');
+
+    // Musique Tyrol au début
+    musicTyrol.volume = 0.6;
+    musicCapeVert.volume = 0.7;
+    musicTyrol.play();
+
+    const destEl = document.getElementById('dest');
+    const heartsEl = document.getElementById('hearts');
+    const finalEl = document.getElementById('final');
+    const finalText = document.getElementById('finalText');
+
+    const msg = 'Surprise   de   ton   bichon   qui   t’aime   …';
+
+    // Séquence (3 secondes par scène)
+    // 1. À l’heure (déjà affiché) – 3s
+
+    // 2. CANCELLED
+    setTimeout(() => {
+      statusEl.textContent = 'CANCELLED';
+      statusEl.className = 'status cancel';
+    }, 3000);
+
+    // 3. Remplacement Cap Vert
+    setTimeout(() => {
+      statusEl.className = 'status replace';
+      statusEl.textContent = 'REPLACED BY CAP VERT';
+      destEl.textContent = 'Cap Vert – Île de Sal';
+      musicTyrol.pause();
+      musicCapeVert.play();
+    }, 6000);
+
+    // 4. Cœurs + message final
+    setTimeout(() => {
+      heartsEl.style.display = 'block';
+      for (let i = 0; i < 36; i++) {
+        const h = document.createElement('div');
+        h.className = 'heart';
+        h.textContent = '❤️';
+        h.style.left = Math.random() * 100 + '%';
+        h.style.animationDelay = Math.random() * 6 + 's';
+        h.style.fontSize = 20 + Math.random() * 22 + 'px';
+        heartsEl.appendChild(h);
+      }
+
+      finalEl.style.display = 'block';
+      finalText.innerHTML = '';
+      [...msg].forEach((ch, i) => {
+        const s = document.createElement('span');
+        s.textContent = ch;
+        s.style.animationDelay = (i * 0.06) + 's';
+        finalText.appendChild(s);
+      });
+    }, 9000);
+  </script>
+</body>
+</html>
